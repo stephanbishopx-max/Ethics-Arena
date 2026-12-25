@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ethics Arena</title>
+<style>
+:root{--bg:#f3f2fb;--card:#fff;--ink:#1d1b3a;--brand:#4b3fa7;--on:#fff;--ok:#197347;--no:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#15132b;--card:#23204a;--ink:#f0eefc;--brand:#b3a9ff;--on:#17143a;--ok:#70d6a0;--no:#ff9d94;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 16px 40px}
+h1{margin:8px 0;font-size:30px}
+button,input{display:block;width:100%;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:10px;padding:12px;margin:8px 0;text-align:left}
+input{border-color:var(--brand)}
+button{cursor:pointer}button:disabled{cursor:default}
+.go{background:var(--brand);color:var(--on);font-weight:700;text-align:center}
+.right{border-color:var(--ok)}.wrong{border-color:var(--no)}
+.box{background:var(--card);border-left:5px solid var(--brand);border-radius:8px;padding:10px 14px;margin:10px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// [question, right answer, wrong, wrong, reason]. The last question in each lesson is a case.
+const L=[
+{t:'Communication basics',n:['Communication is sharing ideas, feelings, experiences and information. It is both an art and a science.','Methods: verbal, non-verbal, written and visual.','The sender encodes, the receiver decodes, feedback returns, and noise can interfere.','Barriers: environmental, physiological, language, personal and socioeconomic, psychological.'],
+q:[['Encoding means:','Turning an idea into words or body language','Interpreting a message','Blocking a message','The sender encodes.'],
+['Hearing loss is which barrier?','Physiological','Environmental','Language','It comes from the body.'],
+['Which is non-verbal communication?','Eye contact','A written report','A spoken greeting','It uses no words.'],
+['Case: Phones keep ringing while a patient describes her pain. Which barrier is this?','Environmental','Language','Socioeconomic','Noise and interruptions come from the surroundings.']]},
+{t:'The C-L-A-S-S protocol',n:['Context: private place, eyes at the same level, no physical barriers.','Listening: open questions, no interrupting, clarify.','Acknowledge: name the emotion and its cause.','Strategy: agree on a plan the patient understands.','Summary: sum up, check understanding, invite questions, plan follow-up.'],
+q:[['Which is an open question?','“How have you been feeling?”','“Is it painful?”','“Did you sleep?”','It invites more than yes or no.'],
+['Agreeing on a treatment plan belongs to:','Strategy','Context','Summary','Strategy is the plan.'],
+['A good way to end an interview:','Check understanding and ask for questions','Leave when time is up','Give new information quickly','That is Summary.'],
+['Case: A patient starts crying about losing his job after an injury. What do you do first?','Acknowledge the feeling and its cause','Start the exercises','Change the subject','Acknowledge emotions.']]},
+{t:'Research ethics',n:['Research: collecting, analysing and interpreting information to answer questions.','Belmont Report (1979): respect for persons, beneficence, justice.','Six norms: valid design, competent researcher, identified risks and benefits, appropriate subjects, voluntary informed consent, compensation for injury.','Misconduct: fabrication (making up), falsification (changing or omitting), plagiarism (no credit).'],
+q:[['Risk–benefit assessment belongs to:','Beneficence','Justice','Respect for persons','Provide benefit and limit risk.'],
+['Fair selection of subjects is:','Justice','Beneficence','Plagiarism','Selection must be equitable.'],
+['Inventing patient scores is:','Fabrication','Falsification','Plagiarism','The data are made up.'],
+['Case: A student starts testing volunteers and plans to collect signatures later. What is wrong?','Consent must come before the study','Nothing, if they agreed aloud to help','Only the sample size matters','Informed consent is obtained before the study begins.']]},
+{t:'Patient rights and duties',n:['Five rights: access to care; information; respect, dignity and safety; choice and participation; confidentiality.','Responsibilities include: give complete history, report changes, say if you do not understand, follow the plan, keep appointments, respect others, follow rules, pay, accept the results of refusing.'],
+q:[['Getting a copy of medical records is part of:','Choice and participation','Access to care','A patient duty','The lecture lists it under choice.'],
+['Which is a patient responsibility?','Keeping appointments','Reading others’ files','Choosing staff salaries','It is one of the ten.'],
+['Care regardless of religion or age is:','Access to care','Confidentiality','Compensation','This is the first right.'],
+['Case: A therapist discusses a patient’s diagnosis in a busy corridor. Which right is broken?','Confidentiality','Access to care','Second opinion','Discussions must be private.']]}];
+const app=document.getElementById('app');
+function add(tag,text,cls){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;app.appendChild(e);return e}
+function btn(text,fn,cls){const b=add('button',text,cls);b.onclick=fn;return b}
+function page(title,back=true){leave();app.textContent='';scrollTo(0,0);if(back)btn('Home',home);add('h1',title)}
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function ask(q,done){
+  add('p',q[0],'box');
+  const bs=mix(q.slice(1,4)).map(t=>btn(t,()=>{
+    const ok=t===q[1];
+    bs.forEach(b=>{b.disabled=true;if(b.textContent===q[1]){b.className='right';b.textContent+=' ✓'}else if(b.textContent===t){b.className='wrong';b.textContent+=' ✗'}});
+    add('p',(ok?'Correct. ':'Not quite. ')+q[4]);
+    done(ok);
+  }));
+}
+function home(){
+  page('Ethics Arena',false);
+  add('p','Study each lesson, or play in teams on one screen or in a room.');
+  btn('Team game on one screen',setup,'go');
+  btn('Play in a room with a code',room,'go');
+  L.forEach((l,i)=>btn(`${i+1}. ${l.t}`,()=>lesson(i)));
+}
+function lesson(i){
+  page(L[i].t);
+  L[i].n.forEach(t=>add('p',t,'box'));
+  btn('Start questions',()=>quiz(i,0,0),'go');
+}
+function quiz(i,n,score){
+  page(L[i].t);
+  if(n===4){add('p',`You scored ${score} of 4.`,'box');btn('Try again',()=>quiz(i,0,0),'go');return}
+  add('p',`Question ${n+1} of 4`);
+  ask(L[i].q[n],ok=>btn('Continue',()=>quiz(i,n+1,score+ok),'go'));
+}
+function setup(){
+  page('Make your teams');
+  add('p','Type 2 to 4 team names. Teams take turns, with 4 questions each.');
+  const boxes=[1,2,3,4].map(n=>{const e=add('input');e.placeholder=`Team ${n} name`;e.setAttribute('aria-label',e.placeholder);e.maxLength=20;return e});
+  const msg=add('p');
+  btn('Start game',()=>{
+    const teams=boxes.map(b=>b.value.trim()).filter(Boolean).map(name=>({name,score:0}));
+    if(teams.length<2){msg.textContent='Type at least 2 team names.';return}
+    turn(teams,mix(L.flatMap(l=>l.q)).slice(0,teams.length*4),0);
+  },'go');
+}
+function turn(teams,qs,n){
+  const over=n===qs.length,team=teams[n%teams.length];
+  page(over?'Final scores':`${team.name}, your turn`);
+  if(over){
+    const best=Math.max(...teams.map(t=>t.score)),top=teams.filter(t=>t.score===best).map(t=>t.name);
+    add('p',top.length>1?`Tie: ${top.join(' and ')}`:`Winner: ${top[0]}`,'box');
+  }
+  add('p',teams.map(t=>`${t.name}: ${t.score}`).join(' | '));
+  if(over){btn('Play again',setup,'go');return}
+  add('p',`Question ${n+1} of ${qs.length}`);
+  ask(qs[n],ok=>{if(ok)team.score+=10;btn('Next team',()=>turn(teams,qs,n+1),'go')});
+}
+let stop=null;
+function leave(){if(stop){stop();stop=null}}
+async function room(){
+  page('Play in a room');
+  const msg=add('p','Connecting…');
+  let db,uid;try{db=await claude.use('db');const u=await claude.use('user');uid=u&&await u.id()}catch(e){}
+  if(!msg.isConnected)return;
+  if(!db||!uid){msg.textContent='Rooms need the online link and a signed-in Claude account. In a file, use the one-screen game.';return}
+  msg.textContent='Make a room, or type a friend’s code to join.';
+  const field=t=>{const e=add('input');e.placeholder=t;e.setAttribute('aria-label',t);e.maxLength=20;return e};
+  const name=field('Your name'),team=field('Team name'),code=field('Room code (to join)');
+  let busy=false;
+  async function enter(host){
+    const n=name.value.trim(),t=team.value.trim();
+    let c=host?Math.random().toString(36).slice(2,7).toUpperCase():code.value.trim().toUpperCase();
+    if(!n||!t||!c){msg.textContent=host?'Type your name and team.':'Type your name, team and the room code.';return}
+    if(busy)return;busy=true;
+    try{
+      if(!host){const f=await db.collection('players').where('code','==',c).get();
+        if(!f.docs.some(d=>d.data().host)){msg.textContent='No room has that code.';busy=false;return}}
+      const ref=db.doc('players/'+uid),snap=await ref.get(),old=snap.exists?snap.data():null;
+      const me=old&&old.code===c?{...old}:{code:c,name:n,team:t,host,started:false,pts:0,n:0};
+      await ref.set(me);if(msg.isConnected)lobby(db,ref,me);
+    }catch(e){busy=false;msg.textContent='That did not work. Check your connection and try again.'}
+  }
+  btn('Make a new room',()=>enter(true),'go');btn('Join with the code',()=>enter(false),'go');
+}
+function seeded(code){let h=7;for(const c of code)h=(h*31+c.charCodeAt(0))%2147483647;
+  return L.flatMap(l=>l.q).map(q=>{h=(h*48271+1)%2147483647;return[h,q]}).sort((a,b)=>a[0]-b[0]).slice(0,10).map(x=>x[1])}
+function lobby(db,ref,me){
+  page('Room '+me.code);
+  add('p',`${me.name}, team ${me.team}`);
+  const area=add('div'),list=add('div'),qs=seeded(me.code);
+  const put=(parent,tag,text,cls)=>{const e=add(tag,text,cls);parent.appendChild(e);return e};
+  let playing=false;
+  function question(){
+    area.textContent='';
+    if(me.n>=qs.length){put(area,'p',`Finished: ${me.pts} points.`,'box');return}
+    put(area,'p',`Question ${me.n+1} of ${qs.length}`);
+    const start=app.children.length;
+    ask(qs[me.n],ok=>{me.n++;if(ok)me.pts+=10;
+      const next=put(area,'button','Continue','go');
+      const save=async()=>{next.disabled=true;try{await ref.set(me);next.textContent='Continue';next.onclick=question}catch(e){next.textContent='Not saved. Tap to retry';next.onclick=save}next.disabled=false};
+      [...app.children].forEach(e=>{if(e.tagName==='P'&&/^(Correct|Not quite)/.test(e.textContent))area.appendChild(e)});area.appendChild(next);save()});
+    [...app.children].slice(start).forEach(e=>area.appendChild(e));
+  }
+  function begin(){if(!playing){playing=true;question()}}
+  let startBtn=null;
+  if(me.started)begin();
+  else if(me.host){put(area,'p','Share this code. Start when everyone is in.');
+    startBtn=put(area,'button','Start the game','go');
+    startBtn.onclick=async()=>{startBtn.disabled=true;me.started=true;try{await ref.set(me);begin()}catch(e){me.started=false;startBtn.disabled=false}}}
+  else put(area,'p','Waiting for the host to start…');
+  stop=db.collection('players').where('code','==',me.code).onSnapshot(s=>{
+    const ps=s.docs.map(d=>d.data()),teams={};
+    if(ps.some(p=>p.host&&p.started))begin();
+    ps.forEach(p=>(teams[String(p.team).toLowerCase()]=teams[String(p.team).toLowerCase()]||[]).push(p));
+    list.textContent='';put(list,'h2','Scoreboard (team average)');
+    Object.values(teams).map(m=>[Math.round(m.reduce((a,p)=>a+(+p.pts||0),0)/m.length),m]).sort((a,b)=>b[0]-a[0]).forEach(([score,m])=>
+      put(list,'p',`${m[0].team}: ${score} (${m.map(p=>`${p.name} ${+p.pts||0}`).join(', ')})`,'box'));
+  },()=>{list.textContent='The scoreboard could not load. Leave and join again.'});
+}
+
+home();
+</script>
+</body>
+</html>
